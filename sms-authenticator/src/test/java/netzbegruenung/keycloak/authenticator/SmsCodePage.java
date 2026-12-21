@@ -76,4 +76,12 @@ public class SmsCodePage extends AbstractLoginPage {
 	public boolean hasChangeNumber() {
 		return !driver.driver().findElements(By.cssSelector("button[name='sms-action'][value='change-number']")).isEmpty();
 	}
+
+	/**
+	 * The back link is removed from the markup rather than hidden with CSS, so absence is
+	 * checked by counting matches instead of via @FindBy, which would throw.
+	 */
+	public boolean hasBackToApplicationLink() {
+		return !driver.driver().findElements(By.id("backToApplication")).isEmpty();
+	}
 }

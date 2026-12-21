@@ -42,6 +42,10 @@ class ApiSmsServiceTest {
 		String authorization() {
 			return headers.getFirst("Authorization");
 		}
+
+		String apiKey() {
+			return headers.getFirst("X-Api-Key");
+		}
 	}
 
 	@BeforeEach
@@ -186,6 +190,53 @@ class ApiSmsServiceTest {
 
 		CapturedRequest request = awaitRequest();
 		assertEquals("my-raw-token", request.authorization());
+	}
+
+	@Test
+	@DisplayName("custom headers are added to the API request")
+	void customHeadersAreAdded() throws Exception {
+		ApiSmsService service = newService(Map.of(
+			"customHeaders", "X-Api-Key: key:value\nAuthorization: Bearer custom-token\ninvalid-line"
+		));
+
+		service.send("+491234567", "code");
+
+		CapturedRequest request = awaitRequest();
+		assertEquals("key:value", request.apiKey());
+		assertEquals("Bearer custom-token", request.authorization());
+	}
+
+	@Test
+	@DisplayName("custom headers cannot replace headers set by the plugin")
+	void customHeadersDoNotReplacePluginHeaders() throws Exception {
+		ApiSmsService service = newService(Map.of(
+			"urlencode", "false",
+			"apiTokenInHeader", "true",
+			"apitokenattribute", "X-Api-Key",
+			"apitoken", "plugin-token",
+			"customHeaders", "content-type: text/plain\nx-api-key: custom-token"
+		));
+
+		service.send("+491234567", "code");
+
+		CapturedRequest request = awaitRequest();
+		assertEquals("application/json", request.contentType());
+		assertEquals("plugin-token", request.apiKey());
+	}
+
+	@Test
+	@DisplayName("blank lines and invalid header names in the custom headers are skipped")
+	void customHeadersSkipBlankLinesAndInvalidNames() throws Exception {
+		ApiSmsService service = newService(Map.of(
+			"customHeaders", "X-Api-Key: first\n   \nBad Header: x\nX-Trace: second"
+		));
+
+		service.send("+491234567", "code");
+
+		CapturedRequest request = awaitRequest();
+		assertEquals("first", request.apiKey());
+		assertEquals("second", request.headers().getFirst("X-Trace"));
+		assertNull(request.headers().getFirst("Bad Header"));
 	}
 
 	@Test
