@@ -3,7 +3,8 @@
 > **This is a fork** of [netzbegruenung/keycloak-mfa-plugins](https://github.com/netzbegruenung/keycloak-mfa-plugins),
 > maintained by [B-Sharpe](https://github.com/b-sharpe-SA). It starts from upstream tag
 > [`v26.8.0-1`](https://github.com/netzbegruenung/keycloak-mfa-plugins/releases/tag/v26.8.0-1) and adds community pull
-> requests upstream has not merged yet, plus fraud protection for the SMS step of user registration.
+> requests upstream has not merged yet, a new plugin that rate limits password reset requests
+> ([reset-rate-limit](reset-rate-limit/README.md)), and fraud protection for the SMS step of user registration.
 >
 > It is a drop-in replacement: provider IDs, the `sms-2fa` configuration alias, the credential type, the templates and
 > the Java packages are unchanged, so an existing realm configuration keeps working.
@@ -37,10 +38,22 @@ From #397 only the region allowlist is kept: its brute-force part overlaps #443,
 
 ### Password reset rate limit (reset-rate-limit)
 
-A new module, [reset-rate-limit](reset-rate-limit/README.md): a step for the reset credentials flow that limits
-"forgot password" requests per IP address (IPv6: per /64) and per email or username, with a delay that grows while
-requests insist, configurable in the admin console. An event listener lifts the limits once a reset is completed or
-an admin resets the password.
+A new plugin, [reset-rate-limit](reset-rate-limit/README.md), against mass "forgot password" requests: a step added to
+the reset credentials flow, between choosing the user and sending the email.
+
+- **Two limits**: per IP address (IPv6: per /64) and per email or username, each with a minimum delay between two
+  reset emails, 5 minutes by default.
+- **Escalation**: every request made during a block multiplies the delay, by 5 by default (5 min, 25 min, 2 h 05,
+  10 h 25, then the 24 h maximum). Nothing is sent while blocked.
+- A request refused by the IP limit only extends the IP block: the accounts it targets are not blocked.
+- The blocked page says to try again later, without the remaining time. Login is never affected.
+- **Unblocking**: a completed reset lifts both limits. An admin "reset password" or "execute actions email" lifts the
+  email limit of that user.
+- Every delay, multiplier and maximum is set in the admin console, in the step's settings.
+
+To install it, download the `reset-rate-limit` jar from the [releases](https://github.com/b-sharpe-SA/keycloak-mfa-plugins/releases)
+and follow the [installation steps](reset-rate-limit/README.md#installation). Behind a reverse proxy, read
+[that section](reset-rate-limit/README.md#behind-a-reverse-proxy) first: the IP limit depends on it.
 
 ### In progress: fraud protection at registration
 
