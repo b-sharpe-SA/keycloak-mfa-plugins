@@ -15,6 +15,7 @@
         <module>app-authenticator</module>
 		<module>enforce-mfa</module>
 		<module>trusted-device-authenticator</module>
+		<module>reset-rate-limit</module>
 		<module>mfa-dev-runner</module>
 	</modules>
 
