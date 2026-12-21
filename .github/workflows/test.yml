@@ -38,3 +38,10 @@ jobs:
           name: coverage-sms-authenticator-jdk${{ matrix.java }}
           path: sms-authenticator/target/site/jacoco
           if-no-files-found: ignore
+      - name: Upload the reset-rate-limit coverage report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-reset-rate-limit-jdk${{ matrix.java }}
+          path: reset-rate-limit/target/site/jacoco
+          if-no-files-found: ignore

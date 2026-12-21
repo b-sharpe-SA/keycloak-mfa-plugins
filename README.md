@@ -35,6 +35,13 @@ From #397 only the region allowlist is kept: its brute-force part overlaps #443,
   fails below it.
 - CI runs the whole test suite on every push and pull request and publishes the coverage report as an artifact.
 
+### Password reset rate limit (reset-rate-limit)
+
+A new module, [reset-rate-limit](reset-rate-limit/README.md): a step for the reset credentials flow that limits
+"forgot password" requests per IP address (IPv6: per /64) and per email or username, with a delay that grows while
+requests insist, configurable in the admin console. An event listener lifts the limits once a reset is completed or
+an admin resets the password.
+
 ### In progress: fraud protection at registration
 
 Controls on the phone-number step of registration against SMS pumping (bots creating accounts to trigger paid SMS):
@@ -73,7 +80,10 @@ header.
 
 ## Building
 
-1. Clone this repository
+1. Clone this repository:
+   ```shell
+   git clone https://github.com/b-sharpe-SA/keycloak-mfa-plugins.git
+   ```
 1. Install Apache Maven
 1. Change into the cloned directory and run
    ```shell
@@ -82,6 +92,8 @@ header.
    A file `target/netzbegruenung.keycloak-2fa-sms-authenticator.jar` should be created.
 
 ## Releases
+Ready-made jars are on the [releases page](https://github.com/b-sharpe-SA/keycloak-mfa-plugins/releases).
+
 Releases are built by GitHub Actions (`.github/workflows/release.yml`) when a `v*` tag is pushed: the tests run on JDK
 21 and 25, the jars are packaged, and a GitHub release is created with the jars and their SHA-512 hashes.
 
@@ -92,10 +104,10 @@ that starts at `0` and resets when `keycloak.version` changes. The dot keeps the
 `v<keycloak.version>-<counter>` tags. The CI passes the tag's version to Maven (`-Drevision=26.8.2.0`), which names the
 jars, e.g. `netzbegruenung.sms-authenticator-v26.8.2.0.jar`; local builds are versioned `0-SNAPSHOT`.
 
-To release, tag a commit of `main` and push the tag:
+To release, tag a commit of `main` and push the tag to this repository (not upstream):
 ```shell
 git tag -a v26.8.2.0 -m "Release 26.8.2.0"
-git push origin v26.8.2.0
+git push https://github.com/b-sharpe-SA/keycloak-mfa-plugins.git v26.8.2.0
 ```
 
 Release notes are generated from the pull requests merged since the last tag (`gh release create --generate-notes`).
