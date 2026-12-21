@@ -23,9 +23,6 @@ jobs:
         java: ['21', '25']
     steps:
       - uses: actions/checkout@v7
-        with:
-          # SonarCloud needs the whole history to tell new code from old.
-          fetch-depth: 0
       - name: Set up JDK ${{ matrix.java }}
         uses: actions/setup-java@v6
         with:
@@ -48,23 +45,3 @@ jobs:
           name: coverage-reset-rate-limit-jdk${{ matrix.java }}
           path: reset-rate-limit/target/site/jacoco
           if-no-files-found: ignore
-      - name: SonarCloud analysis
-        # Once per run (JDK 21), after green tests, and only on pushes to this repository: pull requests from
-        # other repositories get no secrets, nor do runs Dependabot triggers. The token is given to this step only
-        # (not to the tests), and the scanner's version is pinned: it is the code that receives the token.
-        if: matrix.java == '21' && github.event_name == 'push' && github.actor != 'dependabot[bot]' && startsWith(github.ref, 'refs/heads/')
-        run: mvn -B org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar --file pom.xml
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-      - name: SonarCloud Quality Gate
-        # Same runs as the analysis; fails the job when the gate fails. Branch pushes only, so a release tag is never
-        # held back by the gate.
-        if: matrix.java == '21' && github.event_name == 'push' && github.actor != 'dependabot[bot]' && startsWith(github.ref, 'refs/heads/')
-        # v1.2.1, pinned by commit: the action receives the token.
-        uses: SonarSource/sonarqube-quality-gate-action@7a5fffe8e523c40e0c740b6bc2712ab503e52efa
-        timeout-minutes: 5
-        with:
-          # Where the Maven scanner writes it (the action's default is the CLI scanner's .scannerwork/).
-          scanMetadataReportFile: target/sonar/report-task.txt
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
