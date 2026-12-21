@@ -33,6 +33,7 @@ jobs:
           cp app-authenticator/target/*.jar staging
           cp enforce-mfa/target/*.jar staging
           cp trusted-device-authenticator/target/*.jar staging
+          cp reset-rate-limit/target/*.jar staging
       - name: Create hash files
         run: |
           for jar in *.jar

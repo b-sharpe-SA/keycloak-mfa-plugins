@@ -76,6 +76,22 @@ public class SmsAuthenticator implements Authenticator {
 	private static final Pattern ATTRIBUTE_SEPARATORS = Pattern.compile("[\\s().-]");
 	private static final Pattern PHONE_NUMBER = Pattern.compile("^\\+?[0-9]{6,15}$");
 
+	/**
+	 * Sets the attributes TPL_CODE needs besides the form specific ones. The template is
+	 * rendered from four places (here and in PhoneValidationRequiredAction), so keep this
+	 * the single point that knows about them.
+	 *
+	 * @param form		the form to add the attributes to
+	 * @param config	the sms-2fa authenticator config, may be null
+	 * @return			the same form, for chaining
+	 */
+	static LoginFormsProvider addCodeFormAttributes(LoginFormsProvider form, AuthenticatorConfigModel config) {
+		boolean hideBackToApplicationLink = config != null
+			&& config.getConfig() != null
+			&& Boolean.parseBoolean(config.getConfig().getOrDefault("hideBackToApplicationLink", "false"));
+		return form.setAttribute("hideBackToApplicationLink", hideBackToApplicationLink);
+	}
+
 	@Override
 	public void authenticate(AuthenticationFlowContext context) {
 		AuthenticatorConfigModel config = context.getAuthenticatorConfig();
@@ -98,7 +114,7 @@ public class SmsAuthenticator implements Authenticator {
 		}
 
 		SmsCode.Outcome outcome = new SmsCode(session, config.getConfig()).issue(user, mobileNumber);
-		LoginFormsProvider form = context.form()
+		LoginFormsProvider form = addCodeFormAttributes(context.form(), config)
 			.setAttribute("realm", realm)
 			.setAttribute("phoneNumber", mobileNumber)
 			.setAttribute("resendCooldown", outcome.cooldownSecondsRemaining());
@@ -176,10 +192,10 @@ public class SmsAuthenticator implements Authenticator {
 			// rate-limited / locked out, the same way the built-in OTP form is protected. The lockout
 			// lives only in Keycloak's own store; the LDAP provider is READ_ONLY so AD is never touched.
 			recordBruteForceFailure(context);
-			Response challenge = context.form()
+			Response challenge = addCodeFormAttributes(context.form(), context.getAuthenticatorConfig())
 				.setAttribute("phoneNumber", mobileNumber)
 				.setError("smsAuthCodeInvalid")
-				.createForm("login-sms.ftl");
+				.createForm(TPL_CODE);
 			context.failureChallenge(AuthenticationFlowError.INVALID_CREDENTIALS, challenge);
 		}
 	}

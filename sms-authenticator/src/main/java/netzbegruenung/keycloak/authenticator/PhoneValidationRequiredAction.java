@@ -169,7 +169,8 @@ public class PhoneValidationRequiredAction implements RequiredActionProvider, Cr
 	}
 
 	private Response createCodeForm(RequiredActionContext context, LoginFormsProvider form, String error) {
-		form.setAttribute("realm", context.getRealm())
+		SmsAuthenticator.addCodeFormAttributes(form, context.getRealm().getAuthenticatorConfigByAlias("sms-2fa"))
+			.setAttribute("realm", context.getRealm())
 			.setAttribute("smsEnrollment", true)
 			.setAttribute("phoneNumber", context.getAuthenticationSession().getAuthNote("mobile_number"));
 		if (error != null) {
